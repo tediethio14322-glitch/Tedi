@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>የኛ ቢንጎ</title>
+    <style>
+        body { font-family: sans-serif; background: #0f172a; color: white; margin: 0; padding: 10px; display: flex; flex-direction: column; align-items: center; }
+        .header { display: flex; justify-content: space-between; width: 100%; max-width: 400px; background: #1e293b; padding: 10px; border-radius: 8px; margin-bottom: 20px; }
+        .grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; width: 100%; max-width: 400px; }
+        .cell { background: #334155; padding: 10px 0; text-align: center; border-radius: 4px; cursor: pointer; }
+        .cell.selected { background: #38bdf8; color: #020617; font-weight: bold; }
+        #called-number { font-size: 3em; color: #22c55e; margin: 20px 0; font-weight: bold; animation: pop 0.5s; }
+        @keyframes pop { 0% { transform: scale(0.5); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div>ደራሽ: <span id="derash">1464</span></div>
+        <div>ቆጣሪ: <span id="timer">27s</span></div>
+        <div>ቀሪ: <span id="balance">1.00</span> ETB</div>
+    </div>
+
+    <div id="called-number">G-58</div>
+
+    <div class="grid" id="board"></div>
+
+    <script>
+        const board = document.getElementById('board');
+        const selected = new Set();
+        
+        for (let i = 1; i <= 100; i++) {
+            const cell = document.createElement('div');
+            cell.className = 'cell';
+            cell.innerText = i;
+            cell.onclick = () => {
+                if (selected.size < 2 || selected.has(i)) {
+                    selected.has(i) ? selected.delete(i) : selected.add(i);
+                    cell.classList.toggle('selected');
+                }
+            };
+            board.appendChild(cell);
+        }
+    </script>
+</body>
+</html>
