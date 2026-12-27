@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yegna Bingo WebApp</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Cinzel', serif;
+            background-color: #121212;
+            color: #ffffff;
+            margin: 0;
+            padding: 10px;
+        }
+
+        @keyframes glow {
+            0%, 100% { text-shadow: 0 0 10px rgba(255, 245, 157, 0.4); transform: scale(1); }
+            50% { text-shadow: 0 0 20px rgba(255, 245, 157, 0.8); transform: scale(1.02); }
+        }
+
+        /* ቀጠን ያለ ፍሬም ያለው የርዕስ ሳጥን */
+        .title-box {
+            border: 1px solid #ffffff;
+            border-radius: 8px;
+            padding: 8px 16px;
+            margin: 8px auto;
+            max-width: fit-content;
+            background-color: rgba(255, 255, 255, 0.02);
+        }
+
+        .bingo-title {
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            animation: glow 3s infinite ease-in-out;
+            margin: 0;
+            letter-spacing: 2px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .am {
+            color: #ffffff;
+            position: relative;
+        }
+
+        .en {
+            color: #fff59d;
+        }
+
+        /* 👑 በ'የ' ፊደል ላይ ወደ ግራ ያጋደለ ዘውድ */
+        .crown {
+            font-size: 20px;
+            display: inline-block;
+            transform: rotate(-15deg);
+            margin-right: -4px;
+            margin-bottom: -12px;
+            vertical-align: top;
+            filter: drop-shadow(0 0 5px rgba(255, 245, 157, 0.8));
+        }
+
+        .header {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+            margin-bottom: 15px;
+            position: sticky;
+            top: 0;
+            background-color: #121212;
+            padding: 8px 0;
+            z-index: 100;
+        }
+
+        @keyframes pulse-border {
+            0%, 100% { box-shadow: 0 0 5px rgba(255, 255, 255, 0.2); }
+            50% { box-shadow: 0 0 15px rgba(255, 245, 157, 0.4); }
+        }
+
+        .badge {
+            padding: 8px 4px;
+            border-radius: 8px;
+            text-align: center;
+            color: white;
+            font-weight: bold;
+            font-size: 11px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            animation: pulse-border 2.5s infinite ease-in-out;
+            pointer-events: none;
+        }
+
+        .badge span {
+            font-size: 8px;
+            font-weight: normal;
+            opacity: 0.8;
+            margin-bottom: 2px;
+        }
+
+        .badge.sold-time {
+            padding: 6px 2px;
+            font-size: 10px;
+        }
+
+        .vip {
+            background: linear-gradient(135deg, #bf953f, #fcf6ba, #b38728, #fbf5b7, #aa771c);
+            background-size: 200% 200%;
+            animation: gold-shine 4s ease infinite;
+            color: #1a1a1a;
+            font-family: 'Cinzel', serif;
+        }
+
+        @keyframes gold-shine {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .sold { background: linear-gradient(135deg, #0d3b66, #1e3a8a); }
+        .timer { background: linear-gradient(135deg, #075985, #0284c7); }
+        .balance { background: linear-gradient(135deg, #065f46, #16a34a); }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 6px;
+        }
+
+        .card {
+            padding: 8px 0;
+            background-color: #ffffff;
+            color: #111827;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            user-select: none;
+        }
+
+        .selected {
+            background-color: #4a5568 !important;
+            color: #a0aec0 !important;
+            border-color: #2d3748 !important;
+            opacity: 0.35;
+            transform: scale(0.95);
+        }
+
+        .locked {
+            background-color: #6b7280;
+            color: #f3f4f6;
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="title-box">
+        <h1 class="bingo-title">
+            <span class="am"><span class="crown">👑</span>የኛ</span> <span class="en">BINGO</span>
+        </h1>
+    </div>
+
+    <div class="header">
+        <div class="badge vip">
+            <span>ROOM</span>
+            $ VIP
+        </div>
+        <div class="badge sold sold-time">
+            <span>SOLD</span>
+            <div id="soldCount">0</div>
+        </div>
+        <div class="badge timer sold-time">
+            <span>TIME</span>
+            <div id="timer">20s</div>
+        </div>
+        <div class="badge balance">
+            <span>BALANCE</span>
+            <div id="balance">0.00 ETB</div>
+        </div>
+    </div>
+
+    <div id="board" class="grid"></div>
+
+    <script>
+        let tg = window.Telegram.WebApp;
+        tg.ready();
+
+        let timeLeft = 20;
+        let selectedCards = [];
+        let soldCardsCount = 0;
+        const MAX_CARDS = 2;
+        const TOTAL_CARDS = 150;
+
+        // የ20 ሰከንድ ቆጣሪ - ምርጫ ሲደረግ አይቆምም
+        let timerId = setInterval(() => {
+            timeLeft--;
+            document.getElementById('timer').innerText = `${timeLeft}s`;
+            if (timeLeft <= 0) {
+                clearInterval(timerId);
+                // ሰዓቱ 0 ሲደርስ በቀጥታ ወደሚቀጥለው ገጽ/ሚኒ-አፕ ማዞሪያ (URL ቀይር)
+                window.location.href = 'https://example.com'; 
+            }
+        }, 1000);
+
+        function renderBoard() {
+            const board = document.getElementById('board');
+            for (let i = 1; i <= TOTAL_CARDS; i++) {
+                let div = document.createElement('div');
+                div.className = 'card';
+                div.innerText = i;
+                div.onclick = () => selectCard(i, div);
+                board.appendChild(div);
+            }
+        }
+
+        function selectCard(cardId, element) {
+            if (timeLeft <= 0 || element.classList.contains('locked')) return;
+
+            if (element.classList.contains('selected')) {
+                element.classList.remove('selected');
+                selectedCards = selectedCards.filter(id => id !== cardId);
+                soldCardsCount--;
+            } else {
+                if (selectedCards.length >= MAX_CARDS) {
+                    alert('ከ 2 ካርዶች በላይ መምረጥ አይችሉም!');
+                    return;
+                }
+                element.classList.add('selected');
+                selectedCards.push(cardId);
+                soldCardsCount++;
+            }
+
+            document.getElementById('soldCount').innerText = soldCardsCount;
+
+            // 2 ካርዶች ሲሞሉ መረጃ ይላካል፣ ነገር ግን ሰዓቱ አይቆምም
+            if (selectedCards.length === MAX_CARDS) {
+                sendDataToBot();
+            }
+        }
+
+        function disableBoard(msg) {
+            alert(msg);
+            let cards = document.querySelectorAll('.card');
+            cards.forEach(c => c.style.pointerEvents = 'none');
+        }
+
+        function sendDataToBot() {
+            clearInterval(timerId);
+            let payload = {
+                action: 'confirm_selection',
+                cards: selectedCards
+            };
+            tg.sendData(JSON.stringify(payload));
+        }
+
+        renderBoard();
+    </script>
+</body>
+</html>
